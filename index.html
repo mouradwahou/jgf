@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تطبيق قسمي</title>
+<style>
+  body { font-family: Arial, sans-serif; background:#f5f5f5; margin:0; padding:0; }
+  .container { max-width: 900px; margin:auto; padding:10px; }
+  .hero { background:#fff; padding:20px; border-radius:10px; margin-top:10px; }
+  .brand-badge { display:flex; align-items:center; gap:10px; }
+  .brand-icon { font-size:40px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:20px; }
+  .tile { background:#fff; padding:20px; border-radius:8px; cursor:pointer; display:flex; flex-direction:column; align-items:center; transition:0.2s; }
+  .tile:hover { background:#e0e0e0; }
+  .ico { font-size:30px; }
+  .txt { text-align:center; margin-top:10px; }
+  .page { display:none; }
+  .page.active { display:block; }
+  .card { background:#fff; padding:15px; border-radius:8px; margin-top:10px; }
+  .toolbar { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+  .back { cursor:pointer; }
+  input, button { padding:8px; margin-top:5px; width:100%; }
+  .btn { background:#4caf50; color:#fff; border:none; border-radius:5px; cursor:pointer; }
+  .btn.alt { background:#f44336; }
+  .btn:hover { opacity:0.9; }
+  .admin-fab { position:fixed; bottom:20px; right:20px; font-size:24px; padding:15px; border-radius:50%; background:#000;color:#fff; cursor:pointer; }
+  .note { font-size:12px; color:#555; margin-top:10px; }
+</style>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
+</head>
+<body>
+
+<div class="container">
+  <!-- HOME -->
+  <section id="home" class="hero page active">
+    <div class="brand-badge">
+      <div class="brand-icon">🎓</div>
+      <div>
+        <h1>مرحب بكم في تطبيق قسمي</h1>
+        <p>شاهد الفروض والتمارين واستعمال الزمن وأسماء الطلاب بسهولة.</p>
+      </div>
+    </div>
+    <div class="grid">
+      <div class="tile" onclick="go('exams')">
+        <div class="ico">📝</div>
+        <div class="txt">
+          <div class="title">الفروض</div>
+          <div class="desc">المادة + تأخر (عرض فقط)</div>
+        </div>
+      </div>
+      <div class="tile" onclick="go('exercises')">
+        <div class="ico">📚</div>
+        <div class="txt">
+          <div class="title">التمارين</div>
+          <div class="desc">المادة + صورة ممارسة</div>
+        </div>
+      </div>
+      <div class="tile" onclick="go('timetable')">
+        <div class="ico">⏰</div>
+        <div class="txt">
+          <div class="title">استعمال الزمن</div>
+          <div class="desc">صورة يضعها المدير</div>
+        </div>
+      </div>
+      <div class="tile" onclick="go('students')">
+        <div class="ico">👨‍🎓</div>
+        <div class="txt">
+          <div class="title">أسماء الطلاب</div>
+          <div class="desc">اسم + نسب + رقم</div>
+        </div>
+      </div>
+    </div>
+    <div class="note">التلميذ فقط. اطلع من زر الإدارة أسفل الشاشة.</div>
+  </section>
+
+  <!-- EXAMS -->
+  <section id="exams" class="page">
+    <div class="card">
+      <div class="toolbar">
+        <button class="back" onclick="go('home')">← رجوع</button>
+        <h2 style="margin:0">الفروض (عرض)</h2>
+      </div>
+      <div id="examsTableWrap"></div>
+    </div>
+  </section>
+
+  <!-- EXERCISES -->
+  <section id="exercises" class="page">
+    <div class="card">
+      <div class="toolbar">
+        <button class="back" onclick="go('home')">← رجوع</button>
+        <h2 style="margin:0">التمارين (عرض)</h2>
+      </div>
+      <div id="exercisesTableWrap"></div>
+    </div>
+  </section>
+
+  <!-- TIMETABLE -->
+  <section id="timetable" class="page">
+    <div class="card">
+      <div class="toolbar">
+        <button class="back" onclick="go('home')">← رجوع</button>
+        <h2 style="margin:0">مدة الاستخدام (صورة)</h2>
+      </div>
+      <div id="timetableWrap"></div>
+    </div>
+  </section>
+
+  <!-- STUDENTS -->
+  <section id="students" class="page">
+    <div class="card">
+      <div class="toolbar">
+        <button class="back" onclick="go('home')">← رجوع</button>
+        <h2 style="margin:0">أسماء الطلاب (عرض)</h2>
+      </div>
+      <div id="studentsTableWrap"></div>
+    </div>
+  </section>
+
+  <!-- ADMIN -->
+  <section id="admin" class="page admin-section">
+    <div class="card">
+      <div class="toolbar">
+        <button class="back" onclick="go('home')">← رجوع</button>
+        <h2 style="margin:0">الإدارة</h2>
+      </div>
+      <div id="adminGate">
+        <p>أدخل كلمة المرور إلى الإدارة.</p>
+        <input id="adminPass" type="password" placeholder="كلمة المرور (200908)" />
+        <div style="margin-top:10px;">
+          <button class="btn" onclick="tryLogin()">دخول</button>
+        </div>
+        <div class="note">التلميذ لا يمكنه التطوير.</div>
+      </div>
+
+      <div id="adminPanel" style="display:none">
+        <div class="grid" style="grid-template-columns:1fr 1fr; gap:10px;">
+          <!-- نموذج الفروض -->
+          <div class="card">
+            <h3>إضافة فرض</h3>
+            <form onsubmit="addExam(event)">
+              <label>اسم المادة</label>
+              <input id="examSubject" type="text" required placeholder="مثال: رياضيات">
+              <label>تاريخ الفرض</label>
+              <input id="examDate" type="date" required>
+              <button class="btn">إضافة اللائحة</button>
+            </form>
+            <button class="btn alt" onclick="clearExams()">حذف كل الفروض</button>
+          </div>
+
+          <!-- نموذج التمارين -->
+          <div class="card">
+            <h3>إضافة تمرين</h3>
+            <form onsubmit="addExercise(event)">
+              <label>اسم المادة</label>
+              <input id="exSubject" type="text" required placeholder="مثال: علوم الحياة">
+              <label>صورة التمرين</label>
+              <input id="exImage" type="file" accept="image/*" required>
+              <button class="btn">إضافة للائحة</button>
+            </form>
+            <button class="btn alt" onclick="clearExercises()">حذف كل التمارين</button>
+          </div>
+
+          <!-- جدول الزمن -->
+          <div class="card">
+            <h3>استعمال الزمن (صورة فقط)</h3>
+            <form onsubmit="saveTimetable(event)">
+              <label>رفع صورة الجدول</label>
+              <input id="ttImage" type="file" accept="image/*" required>
+              <button class="btn">حفظ الصورة</button>
+            </form>
+            <button class="btn alt" onclick="removeTimetable()">حذف الصورة</button>
+          </div>
+
+          <!-- الطلاب -->
+          <div class="card">
+            <h3>إضافة تلميذ</h3>
+            <form onsubmit="addStudent(event)">
+              <label>اسم التلميذ</label>
+              <input id="stName" type="text" required placeholder="مثال: أحمد علي">
+              <label>النسبة/التقدير</label>
+              <input id="stGrade" type="text" placeholder="مثال: 16/20">
+              <label>رقم التلميذ</label>
+              <input id="stNumber" type="number" placeholder="مثال: 12">
+              <button class="btn">إضافة للائحة</button>
+            </form>
+            <button class="btn alt" onclick="clearStudents()">حذف كل الأسماء</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- زر الإدارة -->
+<button class="admin-fab" onclick="go('admin')">🔒 الإدارة</button>
+
+<script>
+  // Firebase Config
+  const firebaseConfig = {
+    apiKey: "AIzaSyADxy16wsWsJel0-hJiWHOvNX0f-kQ_vfw",
+    authDomain: "wahoum2009.firebaseapp.com",
+    projectId: "wahoum2009",
+    storageBucket: "wahoum2009.firebasestorage.app",
+    messagingSenderId: "901798138717",
+    appId: "1:901798138717:android:460e4d7568261c23d98eb4"
+  };
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.firestore();
+  const storage = firebase.storage();
+
+  // التنقل بين الصفحات
+  function go(page) {
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    document.getElementById(page).classList.add('active');
+    if(page==='exams') loadExams();
+    if(page==='exercises') loadExercises();
+    if(page==='timetable') loadTimetable();
+    if(page==='students') loadStudents();
+  }
+
+  // كلمة مرور الإدارة
+  function tryLogin(){
+    if(document.getElementById('adminPass').value==='200908'){
+      document.getElementById('adminGate').style.display='none';
+      document.getElementById('adminPanel').style.display='block';
+    }else{
+      alert('كلمة مرور خاطئة!');
+    }
+  }
+
+  // --- EXAMS ---
+  function addExam(e){
+    e.preventDefault();
+    const subject=document.getElementById('examSubject').value;
+    const date=document.getElementById('examDate').value;
+    db.collection('exams').add({subject,date}).then(()=>{loadExams();});
+  }
+  function loadExams(){
+    const wrap=document.getElementById('examsTableWrap');
+    wrap.innerHTML='';
+    db.collection('exams').get().then(snap=>{
+      snap.forEach(doc=>{
+        const d=doc.data();
+        wrap.innerHTML+=`<div>${d.subject} - ${d.date}</div>`;
+      });
+    });
+  }
+  function clearExams(){db.collection('exams').get().then(snap=>{snap.forEach(doc=>db.collection('exams').doc(doc.id).delete()); loadExams();});}
+
+  // --- EXERCISES ---
+  function addExercise(e){
+    e.preventDefault();
+    const subject=document.getElementById('exSubject').value;
+    const file=document.getElementById('exImage').files[0];
+    const ref=storage.ref(`exercises/${file.name}`);
+    ref.put(file).then(s=>{
+      s.ref.getDownloadURL().then(url=>{
+        db.collection('exercises').add({subject,imageUrl:url}).then(()=>loadExercises());
+      });
+    });
+  }
+  function loadExercises(){
+    const wrap=document.getElementById('exercisesTableWrap');
+    wrap.innerHTML='';
+    db.collection('exercises').get().then(snap=>{
+      snap.forEach(doc=>{
+        const d=doc.data();
+        wrap.innerHTML+=`<div>${d.subject} <img src="${d.imageUrl}" width="50"></div>`;
+      });
+    });
+  }
+  function clearExercises(){db.collection('exercises').get().then(snap=>{snap.forEach(doc=>db.collection('exercises').doc(doc.id).delete()); loadExercises();});}
+
+  // --- TIMETABLE ---
+  function saveTimetable(e){
+    e.preventDefault();
+    const file=document.getElementById('ttImage').files[0];
+    const ref=storage.ref(`timetable/${file.name}`);
+    ref.put(file).then(s=>{
+      s.ref.getDownloadURL().then(url=>{
+        db.collection('timetable').doc('main').set({imageUrl:url}).then(()=>loadTimetable());
+      });
+    });
+  }
+  function loadTimetable(){
+    const wrap=document.getElementById('timetableWrap');
+    wrap.innerHTML='';
+    db.collection('timetable').doc('main').get().then(doc=>{
+      if(doc.exists){
+        wrap.innerHTML=`<img src="${doc.data().imageUrl}" width="200">`;
+      }
+    });
+  }
+  function removeTimetable(){db.collection('timetable').doc('main').delete().then(()=>loadTimetable());}
+
+  // --- STUDENTS ---
+  function addStudent(e){
+    e.preventDefault();
+    const name=document.getElementById('stName').value;
+    const grade=document.getElementById('stGrade').value;
+    const number=document.getElementById('stNumber').value;
+    db.collection('students').add({name,grade,number}).then(()=>loadStudents());
+  }
+  function loadStudents(){
+    const wrap=document.getElementById('studentsTableWrap');
+    wrap.innerHTML='';
+    db.collection('students').get().then(snap=>{
+      snap.forEach(doc=>{
+        const d=doc.data();
+        wrap.innerHTML+=`<div>${d.name} - ${d.grade} - ${d.number}</div>`;
+      });
+    });
+  }
+  function clearStudents(){db.collection('students').get().then(snap=>{snap.forEach(doc=>db.collection('students').doc(doc.id).delete()); loadStudents();});}
+</script>
+</body>
+</html>
